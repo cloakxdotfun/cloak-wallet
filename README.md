@@ -1,47 +1,53 @@
 # Cloak Wallet
 
-Chrome extension for Cloak. It holds a seed-phrase vault, shows public Solana balances, connects to dApps through Wallet Standard, and sends to a Cloak ID, an X handle, or an address.
+**Public and private Solana balances. One wallet.**
 
-Keys stay in the extension service worker. The popup, onboarding flow, and approval window talk to that worker. Page scripts only expose the Cloak wallet provider.
+Cloak Wallet is the Chrome extension for [Cloak](https://cloakx.fun). It keeps your keys on device, connects to Solana apps through Wallet Standard, and lets you send to a Cloak ID, an X handle, or an address—without turning privacy into a second product.
 
-## Develop
+---
 
-```bash
-cd packages/cloak-wallet   # or the root of a standalone cloak-wallet repo
-npm install
-npm run build
-```
+## Product
 
-Load unpacked from `dist` in `chrome://extensions` (Developer mode).
-
-This package is self-contained. For a separate GitHub repo, copy this folder, keep `.gitignore`, run `npm install`, then commit source only — not `node_modules/`, `dist/`, `release/`, or `cloak-wallet-*.zip`.
-
-UI preview (no Chrome extension needed): open `dist/preview.html` via a local static server after build.
-
-Settings holds accounts, auto-lock, recovery phrase, and connected sites. Receive shows a QR code and the public address, or the private address on the Private tab. The account name on Home switches the active account. Public builds relay mainnet reads through `https://cloakx.fun/api/v1/chain/rpc` and fall back to public Solana RPC hosts. For a private local build only, set `CLOAK_WALLET_RPC_URL` before `npm run build` (never used by `npm run release`).
-
-```bash
-npm run watch   # rebuild on change
-npm test
-npm run typecheck
-npm run release # store-oriented build into release/
-npm run package # release zip for distribution
-# Store listing fields are in STORE.md. Privacy policy path: /wallet-privacy
-```
-
-## Surfaces
-
-| File | Role |
+| | |
 | --- | --- |
-| `background.js` | Vault, keys, send, Cloak session, provider |
-| `popup` | Home (public/private), send, move, activity |
-| `onboarding` | Create / import |
-| `approve` | dApp connect and sign |
-| `content.js` + `inject.js` | Wallet Standard (`name: Cloak`) |
+| **Public** | SOL and tokens, send, receive, and dApp connections |
+| **Private** | Private balance, deposit and withdraw inside the extension |
+| **Send** | Address, Cloak ID, or `@handle` |
+| **Connect** | Wallet Standard as **Cloak**—approve every connection and signature |
 
-## Notes
+Designed for the same bar as the wallets people already trust: clear approvals, fast balances, and a vault that stays in the browser.
 
-- Private balances, deposit, and withdraw run inside the extension via an offscreen SPR prover (`threads: 0`). They do not open the Cloak website.
-- Proving keys download from the pinned Zolana CDN on first private proof (large; cached by the browser).
-- Default Cloak origin for RPC/indexer auth: `https://cloakx.fun` (mainnet) or `http://localhost:3000` (devnet).
-- Cloak Seat / `@handle` / Slips use Cloak HTTP APIs from the background; recipient claim UI remains on the web.
+---
+
+## Security
+
+- Recovery phrase and keys are encrypted in a local vault and never leave the extension
+- Password unlock with auto-lock
+- Connected sites see only the address you approve
+- Transaction and message requests are summarized before you sign
+- No analytics, advertising, or third-party trackers in the extension
+
+Privacy practices: [cloakx.fun/wallet-privacy](https://cloakx.fun/wallet-privacy)
+
+---
+
+## Install
+
+Coming soon on the Chrome Web Store.
+
+Until then, use a release build of this repository, or follow Cloak product updates at [cloakx.fun](https://cloakx.fun).
+
+---
+
+## Links
+
+- Product — [cloakx.fun](https://cloakx.fun)
+- Docs — [cloakx.fun/docs](https://cloakx.fun/docs)
+- Privacy — [cloakx.fun/wallet-privacy](https://cloakx.fun/wallet-privacy)
+- Protection — [cloakx.fun/docs/protection](https://cloakx.fun/docs/protection)
+
+---
+
+## License
+
+Proprietary. All rights reserved.

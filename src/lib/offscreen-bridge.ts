@@ -4,8 +4,8 @@ import { NETWORKS } from "./net";
 
 const OFFSCREEN_URL = "offscreen.html";
 const OFFSCREEN_REASON = "DOM_PARSER" as chrome.offscreen.Reason;
-/** Workers + Wasm for SPR proving require a document; the SW cannot host them. */
-const OFFSCREEN_JUSTIFICATION = "Run Cloak private-balance proving outside the service worker.";
+/** Poseidon Wasm hashing and attested enclave proving run in an extension document outside the SW. */
+const OFFSCREEN_JUSTIFICATION = "Run Cloak private-balance hashing and attested enclave proving outside the service worker.";
 export const SPR_CHANNEL = "cloak-spr";
 
 async function hasOffscreen(): Promise<boolean> {

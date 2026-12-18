@@ -19,7 +19,7 @@ import {
   type Sites,
 } from "./provider/server";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const VAULT_KEY = "vault";
 const PREFS_KEY = "prefs";
 const SESSION_KEY = "unlockKey";
@@ -503,6 +503,8 @@ async function handle(req: Request): Promise<unknown> {
     case "move": {
       const secret = activeSecret();
       if (!secret) throw new Error("Wallet locked.");
+      if (!session) bindSession();
+      if (session) await session.login().catch(() => undefined);
       const mint = req.mint || SOL_MINT;
       const isSol = mint === SOL_MINT || mint === "SOL";
       const units = isSol ? parseSolAmount(req.amount) : parseTokenAmount(req.amount, 6);

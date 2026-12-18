@@ -21,7 +21,7 @@ const state: WalletState = {
   accounts: [{ id: "1", name: "Main", kind: "hd", address: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJ9fQaXY" }],
   activeId: "1",
   hasPhrase: true,
-  version: "1.0.0",
+  version: "1.1.0",
   cloakSignedIn: true,
   protected: true,
 };

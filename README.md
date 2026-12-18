@@ -23,6 +23,7 @@ Designed for the same bar as the wallets people already trust: clear approvals, 
 
 - Recovery phrase and keys are encrypted in a local vault and never leave the extension
 - Password unlock with auto-lock
+- Private payment details reach the Helius Privacy Rings v0.10 prover over an attested AWS Nitro Enclave channel encrypted with X-Wing (`X25519 + ML-KEM-768`) and AES-256-GCM
 - Connected sites see only the address you approve
 - Transaction and message requests are summarized before you sign
 - No analytics, advertising, or third-party trackers in the extension

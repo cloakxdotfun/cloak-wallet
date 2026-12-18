@@ -1,6 +1,6 @@
 /**
- * In-extension private balance runtime. Runs in an extension page (offscreen), not the
- * service worker — SprWebProver needs a document + Worker.
+ * In-extension private balance runtime. Runs in an extension page (offscreen) for
+ * Poseidon Wasm hashing and attested AWS Nitro Enclave proving (v0.10 X-Wing + AES-256-GCM).
  */
 import {
   SOL_MINT as SPR_SOL_MINT,
@@ -17,17 +17,16 @@ import {
   syncWallet,
   type WalletKeys,
 } from "@heliuslabs/spr";
-import { LocalKeys, SprClient } from "@heliuslabs/spr/client";
+import { LocalKeys, SignedTeePolicy, SprClient } from "@heliuslabs/spr/client";
 import { bytes32 } from "@heliuslabs/spr/keypair";
 import { isWalletRegistered } from "@heliuslabs/spr/wallet";
-import { SprWebProver } from "@heliuslabs/spr-web-prover";
 import { address as kitAddress } from "@solana/kit";
 import { addressOf, privacySeedOf, signBytes } from "./keys";
 import { b64, fromB64 } from "./codec";
 import type { Network, TokenRow } from "./net";
 import { explorerTx, rpc } from "./net";
 
-const LOCAL_PROVER = "http://127.0.0.1:15319";
+const TEE_POLICY_ORIGIN = "https://d3gbdb0egjwcw9.cloudfront.net";
 
 export type SprSession = {
   network: Network;
@@ -41,7 +40,6 @@ export type SprSession = {
 
 type Active = {
   client: SprClient;
-  prover: SprWebProver;
   keys: WalletKeys;
   wallet: Wallet;
   account: ShieldedKeypair;
@@ -52,24 +50,22 @@ type Active = {
 
 let active: Active | null = null;
 
-function authFetch(cookie?: string): typeof fetch {
+function cloakFetch(cookie?: string): typeof fetch {
   return (input, init) => {
-    const headers = new Headers(init?.headers);
+    const headers = new Headers(
+      init?.headers ?? (input instanceof Request ? input.headers : undefined),
+    );
+    headers.set("X-Cloak-Client", "extension");
     if (cookie && cookie !== "credentialed") headers.set("Cookie", cookie);
     return fetch(input, {
       ...init,
-      credentials: cookie ? "include" : init?.credentials,
+      credentials: "include",
       headers,
     });
   };
 }
 
 export async function lockSpr() {
-  try {
-    active?.prover.terminate();
-  } catch {
-    /* ignore */
-  }
   try {
     (active?.keys as { destroy?: () => void } | undefined)?.destroy?.();
   } catch {
@@ -100,40 +96,34 @@ export async function unlockSpr(session: SprSession): Promise<{ owner: string }>
   }
   const owner = account.shieldedAddress().solanaAddress();
 
-  const baseFetch = authFetch(session.cookie);
+  const cloakOrigin = new URL(session.cloakOrigin).origin;
+  const authedCloakFetch = cloakFetch(session.cookie);
   const guardedFetch: typeof fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), session.cloakOrigin);
-    if (url.origin === new URL(LOCAL_PROVER).origin) throw new Error("Unsupported local proof request.");
-    if (url.origin === new URL(session.cloakOrigin).origin || url.hostname.endsWith("cloudfront.net")) {
-      return baseFetch(input, init);
+    if (url.origin === TEE_POLICY_ORIGIN) {
+      return fetch(input, init);
     }
-    return baseFetch(input, init);
+    if (url.origin === cloakOrigin) {
+      return authedCloakFetch(input, init);
+    }
+    throw new Error("Blocked unexpected privacy network request.");
   };
 
-  const workerFactory = () =>
-    new Worker(chrome.runtime.getURL("vendor/spr-web-prover/prover.worker.js"), { type: "module" });
-
-  const prover = new SprWebProver({
-    proverUrl: LOCAL_PROVER,
-    threads: 0,
-    fetch: guardedFetch,
-    workerFactory,
-  });
-  await prover.start();
-
+  const teeNetwork = session.network === "devnet" ? "devnet" : "mainnet";
   const client = await createSprClient({
     solanaRpcUrl: new URL("/api/v1/chain/rpc", session.cloakOrigin),
     indexerUrl: new URL("/api/v1/chain/spr", session.cloakOrigin),
-    proverUrl: LOCAL_PROVER,
+    proverUrl: new URL("/api/v1/chain/prover", session.cloakOrigin),
+    proverTee: SignedTeePolicy.forNetwork(teeNetwork),
     proofDataSource: "client",
-    fetch: prover.createFetch(),
+    fetch: guardedFetch,
     commitment: "confirmed",
     priorityFeeLamports: 5000n,
   });
 
   const keys = LocalKeys.fromKeypair(account, client.proofService);
   const wallet = new Wallet({ identity: keys.address() });
-  active = { client, prover, keys, wallet, account, owner, feePayer, network: session.network };
+  active = { client, keys, wallet, account, owner, feePayer, network: session.network };
 
   // Register the shielded identity on first use when the pool has no record yet.
   const registered = await isWalletRegistered({ rpc: client, owner: kitAddress(owner) }).catch(() => false);

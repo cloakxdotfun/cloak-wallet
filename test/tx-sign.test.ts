@@ -92,3 +92,16 @@ test("public mainnet RPC config does not embed provider api keys", async () => {
   assert.doesNotMatch(activeRpcUrl("mainnet"), /api-key=/i);
   assert.doesNotMatch(activeRpcUrl("mainnet"), /helius-rpc\.com/i);
 });
+
+test("private runtime uses v0.10 attested enclave prover over X-Wing", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const src = readFileSync(
+    fileURLToPath(new URL("../src/lib/spr-runtime.ts", import.meta.url)),
+    "utf8",
+  );
+  assert.match(src, /SignedTeePolicy\.forNetwork/);
+  assert.match(src, /\/api\/v1\/chain\/prover/);
+  assert.doesNotMatch(src, /SprWebProver/);
+  assert.doesNotMatch(src, /127\.0\.0\.1:15319/);
+});

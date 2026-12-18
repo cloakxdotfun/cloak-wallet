@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Cloak Wallet",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "homepage_url": "https://cloakx.fun",
   "description": "A Solana wallet with Cloak private balance: send, receive, and use any Solana app.",
   "minimum_chrome_version": "116",

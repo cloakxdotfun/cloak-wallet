@@ -48,19 +48,6 @@ for (const f of ["popup.html", "onboarding.html", "approve.html", "offscreen.htm
   if (release && f === "preview.html") continue;
   cpSync(join(root, f), join(dist, f));
 }
-// SPR web prover workers must be loaded from extension URLs (esbuild does not emit nested workers).
-const proverCandidates = [
-  join(root, "node_modules/@heliuslabs/spr-web-prover/dist"),
-  join(root, "../../node_modules/@heliuslabs/spr-web-prover/dist"),
-];
-const proverSrc = proverCandidates.find((path) => existsSync(path));
-const proverDest = join(dist, "vendor/spr-web-prover");
-if (proverSrc) {
-  mkdirSync(proverDest, { recursive: true });
-  cpSync(proverSrc, proverDest, { recursive: true });
-} else {
-  console.warn("warning: @heliuslabs/spr-web-prover dist not found; private proofs will not package");
-}
 
 const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
 if (release) {
@@ -72,14 +59,6 @@ if (release) {
 }
 writeFileSync(join(dist, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 cpSync(join(root, "public"), dist, { recursive: true });
-if (release && existsSync(proverDest)) {
-  for (const file of readdirSync(proverDest, { recursive: true }).map(String)) {
-    if (file.endsWith(".d.ts") || file.endsWith(".map") || file.startsWith("scripts/") || file.startsWith("scripts\\")) {
-      rmSync(join(proverDest, file), { force: true });
-    }
-  }
-  rmSync(join(proverDest, "scripts"), { recursive: true, force: true });
-}
 
 const iconPath = join(dist, "icons/128.png");
 const iconData = existsSync(iconPath)
@@ -90,6 +69,21 @@ const cssEntryPlugin = {
   name: "write-css-sidecars",
   setup(build) {
     // esbuild emits CSS next to JS when css is imported from TSX.
+  },
+};
+
+const browserNodeCryptoPlugin = {
+  name: "browser-node-crypto",
+  setup(build) {
+    // mlkem (@hpke/hybridkem-x-wing) has a dead Node <=18 fallback importing "node:crypto".
+    build.onResolve({ filter: /^node:crypto$/ }, () => ({
+      path: "node:crypto",
+      namespace: "browser-node-crypto",
+    }));
+    build.onLoad({ filter: /.*/, namespace: "browser-node-crypto" }, () => ({
+      contents: "export const webcrypto = globalThis.crypto; export default { webcrypto };",
+      loader: "js",
+    }));
   },
 };
 
@@ -105,7 +99,7 @@ const builds = [
       offscreen: join(root, "src/ui/offscreen.ts"),
     },
     outdir: dist,
-    plugins: [cssEntryPlugin],
+    plugins: [cssEntryPlugin, browserNodeCryptoPlugin],
   },
   { ...common, format: "iife", entryPoints: { content: join(root, "src/provider/content.ts") }, outdir: dist },
   {

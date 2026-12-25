@@ -36,7 +36,26 @@ Privacy practices: [cloakx.fun/wallet-privacy](https://cloakx.fun/wallet-privacy
 
 Coming soon on the Chrome Web Store.
 
-Until then, use a release build of this repository, or follow Cloak product updates at [cloakx.fun](https://cloakx.fun).
+Until then, build from this repository and load the unpacked extension in Chrome.
+
+## Develop
+
+Requires Node.js 20 or later.
+
+```sh
+npm install
+npm test
+npm run typecheck
+npm run build
+```
+
+In Chrome, open `chrome://extensions`, enable Developer mode, and load the `dist/` folder.
+
+```sh
+npm run package
+```
+
+This writes `cloak-wallet-<version>.zip` from a release build. Release packages exclude development endpoints and the preview page.
 
 ---
 

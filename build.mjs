@@ -65,13 +65,6 @@ const iconData = existsSync(iconPath)
   ? `data:image/png;base64,${readFileSync(iconPath).toString("base64")}`
   : "data:image/png;base64,iVBORw0KGgo=";
 
-const cssEntryPlugin = {
-  name: "write-css-sidecars",
-  setup(build) {
-    // esbuild emits CSS next to JS when css is imported from TSX.
-  },
-};
-
 const browserNodeCryptoPlugin = {
   name: "browser-node-crypto",
   setup(build) {
@@ -99,7 +92,7 @@ const builds = [
       offscreen: join(root, "src/ui/offscreen.ts"),
     },
     outdir: dist,
-    plugins: [cssEntryPlugin, browserNodeCryptoPlugin],
+    plugins: [browserNodeCryptoPlugin],
   },
   { ...common, format: "iife", entryPoints: { content: join(root, "src/provider/content.ts") }, outdir: dist },
   {
